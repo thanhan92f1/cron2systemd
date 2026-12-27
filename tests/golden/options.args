@@ -1,0 +1,6 @@
+--prefix
+nightly
+--accuracy
+1s
+--working-dir
+/srv/app

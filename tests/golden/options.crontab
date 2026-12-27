@@ -1,0 +1,4 @@
+CRON_TZ=Europe/Berlin
+# Rotate application logs
+0 0 * * * ./bin/rotate-logs --keep 7
+15 3 * * sun ./bin/cleanup --before "$(date +\%F)"

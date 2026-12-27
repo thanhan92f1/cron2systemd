@@ -95,3 +95,32 @@ jobs:
           tar -xzf gitleaks.tar.gz gitleaks
       - name: Scan history
         run: ./gitleaks git --no-banner --redact -v .
+
+  systemd:
+    name: systemd-analyze (golden units)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build
+      - name: Validate every OnCalendar= value in the golden files
+        run: |
+          grep -h '^OnCalendar=' tests/golden/*.stdout | sed 's/^OnCalendar=//' | sort -u > "$RUNNER_TEMP/calendars.txt"
+          while IFS= read -r calendar; do
+            echo "== $calendar"
+            systemd-analyze calendar "$calendar" || exit 1
+          done < "$RUNNER_TEMP/calendars.txt"
+      - name: Verify generated unit files
+        run: |
+          for crontab in tests/golden/*.crontab; do
+            name=$(basename "$crontab" .crontab)
+            # Golden cases with a non-zero exit status produce no units.
+            [ -f "tests/golden/$name.status" ] && continue
+            args=()
+            [ -f "tests/golden/$name.args" ] && mapfile -t args < "tests/golden/$name.args"
+            out="$RUNNER_TEMP/units/$name"
+            ./target/debug/cron2systemd convert "${args[@]}" --output-dir "$out" "$crontab"
+            echo "== systemd-analyze verify $out"
+            systemd-analyze verify "$out"/*.timer "$out"/*.service
+          done

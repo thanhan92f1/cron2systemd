@@ -1,0 +1,14 @@
+# Example per-user crontab
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+MAILTO=admin@example.com
+
+# Nightly database dump
+30 2 * * * /usr/local/bin/db-dump --gzip > /var/backups/db.sql.gz
+
+*/15 9-17 * * mon-fri curl -fsS https://example.com/health >/dev/null
+# first day of the month OR every Monday (cron OR rule)
+0 6 1 * 1 $HOME/bin/report "monthly & weekly"
+@weekly find /tmp/cache -mtime +7 -delete
+@reboot sleep 30 && $HOME/bin/start-agent
+0 8 * * 1 mail -s "Disk report" admin@example.com%80\% full
