@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-27
+
 ### Added
 
 - `Schedule`: cron expression parser (lists, ranges, steps, month and weekday
@@ -22,5 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `%` in commands becomes `StandardInputData=`, `@reboot` becomes a monotonic
   timer.
 - Golden-file tests and `systemd-analyze verify` of the generated units in CI.
+- Release workflow building binaries for Linux (x86_64 and aarch64, musl),
+  macOS (x86_64 and arm64) and Windows (x86_64) with `SHA256SUMS`.
 - CI: rustfmt, clippy, tests on Linux/macOS/Windows, MSRV 1.80, gitleaks, and
   a cross-check of every translation against `systemd-analyze calendar`.
+
+[Unreleased]: https://github.com/thanhan92f1/cron2systemd/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/thanhan92f1/cron2systemd/releases/tag/v0.1.0
