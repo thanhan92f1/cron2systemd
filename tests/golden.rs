@@ -68,8 +68,11 @@ fn golden_crontabs() {
             fs::create_dir_all(&actual_dir).expect("create golden-actual directory");
             fs::write(actual_dir.join(format!("{name}.stdout")), &stdout).expect("write stdout");
             fs::write(actual_dir.join(format!("{name}.stderr")), &stderr).expect("write stderr");
-            fs::write(actual_dir.join(format!("{name}.status")), format!("{status}\n"))
-                .expect("write status");
+            fs::write(
+                actual_dir.join(format!("{name}.status")),
+                format!("{status}\n"),
+            )
+            .expect("write status");
             failures.push(format!(
                 "== {name}: status {status} (expected {expected_status})\n\
                  -- stdout --\n{stdout}\n-- stderr --\n{stderr}"

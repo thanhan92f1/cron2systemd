@@ -85,7 +85,12 @@ pub fn convert(crontab: &Crontab, options: &Options) -> Conversion {
     let mut conversion = Conversion::default();
     let mut reported_mailto: Vec<&str> = Vec::new();
     for (index, entry) in crontab.entries.iter().enumerate() {
-        let base = format!("{}-{:02}-{}", options.prefix, index + 1, slug(&entry.command));
+        let base = format!(
+            "{}-{:02}-{}",
+            options.prefix,
+            index + 1,
+            slug(&entry.command)
+        );
         if let Some(mailto) = entry.env_var("MAILTO").filter(|m| !m.is_empty()) {
             if !reported_mailto.contains(&mailto) {
                 reported_mailto.push(mailto);
@@ -132,11 +137,20 @@ fn description(entry: &Entry) -> String {
     format!("cron: {text}")
 }
 
-fn service_unit(entry: &Entry, base: &str, options: &Options, warnings: &mut Vec<Warning>) -> String {
+fn service_unit(
+    entry: &Entry,
+    base: &str,
+    options: &Options,
+    warnings: &mut Vec<Warning>,
+) -> String {
     let mut out = String::new();
     header(&mut out, entry, options);
     out.push_str("[Unit]\n");
-    let _ = writeln!(out, "Description={}", escape_specifiers(&description(entry)));
+    let _ = writeln!(
+        out,
+        "Description={}",
+        escape_specifiers(&description(entry))
+    );
     out.push_str("\n[Service]\nType=oneshot\n");
     if let Some(user) = &entry.user {
         let _ = writeln!(out, "User={}", escape_specifiers(user));
@@ -148,7 +162,11 @@ fn service_unit(entry: &Entry, base: &str, options: &Options, warnings: &mut Vec
         if CRON_ONLY_VARIABLES.contains(&name.as_str()) {
             continue;
         }
-        let _ = writeln!(out, "Environment=\"{}\"", escape_quoted(&format!("{name}={value}")));
+        let _ = writeln!(
+            out,
+            "Environment=\"{}\"",
+            escape_quoted(&format!("{name}={value}"))
+        );
     }
     if let Some(mailto) = entry.env_var("MAILTO").filter(|m| !m.is_empty()) {
         let _ = writeln!(
@@ -174,7 +192,9 @@ fn service_unit(entry: &Entry, base: &str, options: &Options, warnings: &mut Vec
     if !shell.starts_with('/') {
         warnings.push(Warning {
             line: entry.line,
-            message: format!("SHELL={shell} is not an absolute path; systemd will search for it in its own PATH"),
+            message: format!(
+                "SHELL={shell} is not an absolute path; systemd will search for it in its own PATH"
+            ),
         });
     }
     let _ = writeln!(
@@ -186,7 +206,12 @@ fn service_unit(entry: &Entry, base: &str, options: &Options, warnings: &mut Vec
     out
 }
 
-fn timer_unit(entry: &Entry, flavor: Flavor, options: &Options, warnings: &mut Vec<Warning>) -> String {
+fn timer_unit(
+    entry: &Entry,
+    flavor: Flavor,
+    options: &Options,
+    warnings: &mut Vec<Warning>,
+) -> String {
     let mut out = String::new();
     header(&mut out, entry, options);
     out.push_str("[Unit]\n");
@@ -218,7 +243,9 @@ fn timer_unit(entry: &Entry, flavor: Flavor, options: &Options, warnings: &mut V
                 Some(tz) if tz.contains(char::is_whitespace) => {
                     warnings.push(Warning {
                         line: entry.line,
-                        message: format!("ignoring CRON_TZ={tz}: time zone names cannot contain whitespace"),
+                        message: format!(
+                            "ignoring CRON_TZ={tz}: time zone names cannot contain whitespace"
+                        ),
                     });
                     None
                 }
@@ -359,14 +386,20 @@ mod tests {
         let cases = [
             ("/usr/local/bin/backup.sh --full", "backup-sh"),
             ("cd / && run-parts --report /etc/cron.hourly", "run-parts"),
-            ("[ -x /usr/sbin/logrotate ] && /usr/sbin/logrotate", "logrotate"),
+            (
+                "[ -x /usr/sbin/logrotate ] && /usr/sbin/logrotate",
+                "logrotate",
+            ),
             ("FOO=1 nice -n10 python3 job.py", "python3"),
             ("env LANG=C /opt/My_Tool", "my-tool"),
             ("test -e /x", "x"),
             ("", "job"),
             ("&& ;", "job"),
             ("ÄÖÜ", "job"),
-            ("/very/long/path/an-extremely-long-program-name-indeed", "an-extremely-long-progra"),
+            (
+                "/very/long/path/an-extremely-long-program-name-indeed",
+                "an-extremely-long-progra",
+            ),
         ];
         for (command, expected) in cases {
             assert_eq!(slug(command), expected, "slug of `{command}`");
@@ -469,9 +502,15 @@ mod tests {
             &Options::default(),
         );
         let service = &conversion.units[0].contents;
-        assert!(service.contains("#   Weekly report\n#   %done\n"), "{service}");
+        assert!(
+            service.contains("#   Weekly report\n#   %done\n"),
+            "{service}"
+        );
         // "Weekly report\n%done\n"
-        assert!(service.contains("StandardInputData=V2Vla2x5IHJlcG9ydAolZG9uZQo=\n"), "{service}");
+        assert!(
+            service.contains("StandardInputData=V2Vla2x5IHJlcG9ydAolZG9uZQo=\n"),
+            "{service}"
+        );
         assert!(service.contains("ExecStart=/bin/sh -c \"mail -s report root\"\n"));
     }
 
@@ -508,7 +547,9 @@ mod tests {
         assert!(first_timer.contains(
             "OnCalendar=*-*-01 00:00:00 Europe/Berlin\nOnCalendar=Mon *-*-* 00:00:00 Europe/Berlin\n"
         ));
-        assert!(conversion.units[5].contents.contains("OnCalendar=*-*-* *:00:00\n"));
+        assert!(conversion.units[5]
+            .contents
+            .contains("OnCalendar=*-*-* *:00:00\n"));
     }
 
     #[test]
@@ -526,9 +567,16 @@ mod tests {
         let names: Vec<&str> = conversion.units.iter().map(|u| u.name.as_str()).collect();
         assert_eq!(
             names,
-            ["nightly-01-a.service", "nightly-01-a.timer", "nightly-02-a.service", "nightly-02-a.timer"]
+            [
+                "nightly-01-a.service",
+                "nightly-01-a.timer",
+                "nightly-02-a.service",
+                "nightly-02-a.timer"
+            ]
         );
-        assert!(conversion.units[0].contents.contains("WorkingDirectory=/srv/app\n"));
+        assert!(conversion.units[0]
+            .contents
+            .contains("WorkingDirectory=/srv/app\n"));
         assert!(conversion.units[1].contents.contains("AccuracySec=1s\n"));
     }
 }

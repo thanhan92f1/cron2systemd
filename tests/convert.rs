@@ -57,7 +57,9 @@ fn writes_units_to_output_dir() {
     assert!(output.stdout.is_empty());
     let stderr = text(&output.stderr);
     assert!(stderr.contains("wrote 4 unit files"), "{stderr}");
-    assert!(stderr.contains("systemctl --user enable --now cron-01-backup.timer cron-02-poll.timer"));
+    assert!(
+        stderr.contains("systemctl --user enable --now cron-01-backup.timer cron-02-poll.timer")
+    );
 
     let mut files: Vec<String> = fs::read_dir(&dir)
         .expect("output dir exists")
@@ -81,7 +83,10 @@ fn writes_units_to_output_dir() {
     assert_eq!(again.status.code(), Some(1));
     assert!(text(&again.stderr).contains("already exists (use --force to overwrite)"));
 
-    let forced = cron2systemd(&["convert", "-o", dir_arg, "--force", "--persistent"], Some(input));
+    let forced = cron2systemd(
+        &["convert", "-o", dir_arg, "--force", "--persistent"],
+        Some(input),
+    );
     assert!(forced.status.success(), "{}", text(&forced.stderr));
     let timer = fs::read_to_string(dir.join("cron-02-poll.timer")).expect("timer file");
     assert!(timer.contains("Persistent=true\n"));

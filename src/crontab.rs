@@ -154,8 +154,9 @@ pub fn parse(source: &str, flavor: Flavor) -> Result<Crontab, Vec<ParseError>> {
         } else {
             errors.push(ParseError {
                 line: line_number,
-                message: "expected a cron entry, an environment assignment (NAME=value) or a comment"
-                    .to_string(),
+                message:
+                    "expected a cron entry, an environment assignment (NAME=value) or a comment"
+                        .to_string(),
             });
         }
     }
@@ -368,7 +369,11 @@ mod tests {
             ]
         );
         let third = &crontab.entries[2];
-        assert_eq!(third.env_var("SHELL"), Some("/bin/zsh"), "redefinition replaces");
+        assert_eq!(
+            third.env_var("SHELL"),
+            Some("/bin/zsh"),
+            "redefinition replaces"
+        );
         assert_eq!(third.env.len(), 4, "order of first definition is kept");
         assert_eq!(third.env_var("EMPTY"), Some(""));
         assert_eq!(third.env_var("MISSING"), None);
@@ -446,7 +451,10 @@ mod tests {
         assert!(errors[3].message.contains("@fortnightly"));
         assert_eq!(errors[4].message, "missing command");
         assert!(errors[5].message.contains("five time fields"));
-        assert_eq!(errors[1].to_string(), format!("line 2: {}", errors[1].message));
+        assert_eq!(
+            errors[1].to_string(),
+            format!("line 2: {}", errors[1].message)
+        );
     }
 
     #[test]
