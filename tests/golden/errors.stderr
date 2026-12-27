@@ -1,0 +1,4 @@
+error: tests/golden/errors.crontab: line 2: missing command
+error: tests/golden/errors.crontab: line 3: minute value `61` is out of range 0-59
+error: tests/golden/errors.crontab: line 4: expected a cron entry, an environment assignment (NAME=value) or a comment
+error: tests/golden/errors.crontab: line 6: day-of-week field `L` uses Quartz-style `L`, `W`, `#` or `?`, which cron does not support

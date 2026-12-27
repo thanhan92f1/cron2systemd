@@ -1,0 +1,1 @@
+warning: tests/golden/user-basic.crontab: line 7: MAILTO=admin@example.com has no systemd equivalent; job output goes to the journal (consider OnFailure= for alerts)
