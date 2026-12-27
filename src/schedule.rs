@@ -335,7 +335,8 @@ impl Schedule {
         }
         !(1..=12u32).any(|month| {
             self.month.contains(month)
-                && (1..=DAYS_IN_MONTH[(month - 1) as usize]).any(|day| self.day_of_month.contains(day))
+                && (1..=DAYS_IN_MONTH[(month - 1) as usize])
+                    .any(|day| self.day_of_month.contains(day))
         })
     }
 
@@ -344,7 +345,8 @@ impl Schedule {
     /// `day` is the day of the month (1-31), `month` is 1-12 and `weekday`
     /// counts from Sunday = 0 (7 is accepted as Sunday too).
     pub fn matches(&self, minute: u32, hour: u32, day: u32, month: u32, weekday: u32) -> bool {
-        if !(self.minute.contains(minute) && self.hour.contains(hour) && self.month.contains(month)) {
+        if !(self.minute.contains(minute) && self.hour.contains(hour) && self.month.contains(month))
+        {
             return false;
         }
         let day_matches = self.day_of_month.contains(day);
@@ -373,7 +375,10 @@ impl Schedule {
         let all_weekdays = Field::all(Kind::DayOfWeek);
         let day_specs = if !self.day_of_month.star && !self.day_of_week.star {
             if self.uses_or_semantics() {
-                vec![(self.day_of_month, all_weekdays), (all_days, self.day_of_week)]
+                vec![
+                    (self.day_of_month, all_weekdays),
+                    (all_days, self.day_of_week),
+                ]
             } else {
                 // One day field covers every day, so the OR covers every day.
                 vec![(all_days, all_weekdays)]
@@ -450,7 +455,11 @@ fn join_runs(values: &[u32], render: impl Fn(u32) -> String) -> String {
             end += 1;
         }
         if end - start >= 2 {
-            parts.push(format!("{}..{}", render(values[start]), render(values[end])));
+            parts.push(format!(
+                "{}..{}",
+                render(values[start]),
+                render(values[end])
+            ));
         } else {
             parts.extend(values[start..=end].iter().map(|value| render(*value)));
         }
@@ -519,7 +528,10 @@ mod tests {
             ("0 0 * * 1-5/2", &["Mon,Wed,Fri *-*-* 00:00:00"]),
             // day-of-month + day-of-week interplay
             ("0 0 1 * 1", &["*-*-01 00:00:00", "Mon *-*-* 00:00:00"]),
-            ("0 0 1-7 * 1", &["*-*-01..07 00:00:00", "Mon *-*-* 00:00:00"]),
+            (
+                "0 0 1-7 * 1",
+                &["*-*-01..07 00:00:00", "Mon *-*-* 00:00:00"],
+            ),
             (
                 "0 12 1,15 * mon,fri",
                 &["*-*-01,15 12:00:00", "Mon,Fri *-*-* 12:00:00"],
@@ -693,6 +705,9 @@ mod tests {
         assert_eq!(join_runs(&[1], render), "1");
         assert_eq!(join_runs(&[1, 2], render), "1,2");
         assert_eq!(join_runs(&[1, 2, 3], render), "1..3");
-        assert_eq!(join_runs(&[1, 2, 3, 7, 9, 10, 11, 12], render), "1..3,7,9..12");
+        assert_eq!(
+            join_runs(&[1, 2, 3, 7, 9, 10, 11, 12], render),
+            "1..3,7,9..12"
+        );
     }
 }

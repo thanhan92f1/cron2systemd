@@ -41,10 +41,7 @@ fn accepts_fields_as_separate_arguments() {
 fn quiet_prints_one_line_per_calendar() {
     let output = explain(&["-q", "0 0 1-7 * mon"]);
     assert!(output.status.success());
-    assert_eq!(
-        stdout(&output),
-        "*-*-01..07 00:00:00\nMon *-*-* 00:00:00\n"
-    );
+    assert_eq!(stdout(&output), "*-*-01..07 00:00:00\nMon *-*-* 00:00:00\n");
 }
 
 #[test]
@@ -90,7 +87,10 @@ fn invalid_expression_fails() {
     assert_eq!(output.status.code(), Some(1));
     assert!(stdout(&output).is_empty());
     let text = stderr(&output);
-    assert!(text.contains("invalid cron expression `61 * * * *`"), "{text}");
+    assert!(
+        text.contains("invalid cron expression `61 * * * *`"),
+        "{text}"
+    );
     assert!(text.contains("out of range 0-59"), "{text}");
 }
 

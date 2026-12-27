@@ -57,7 +57,7 @@ const EXPRESSIONS: &[&str] = &[
 
 #[test]
 fn systemd_agrees_with_cron_semantics() {
-    if std::env::var_os("CRON2SYSTEMD_SYSTEMD_ANALYZE").is_none() {
+    if std::env::var("CRON2SYSTEMD_SYSTEMD_ANALYZE").as_deref() != Ok("1") {
         eprintln!("skipping: set CRON2SYSTEMD_SYSTEMD_ANALYZE=1 to run (needs systemd-analyze)");
         return;
     }
@@ -113,23 +113,56 @@ fn systemd_elapses(calendar: &str, expression: &str) -> Vec<i64> {
     let mut minutes = Vec::new();
     for line in stdout.lines() {
         let line = line.trim();
-        if !(line.starts_with("Next elapse:") || line.starts_with("Iter. #")) {
+        if line.starts_with("Original form") || line.starts_with("Normalized form") {
             continue;
         }
-        let Some((_, value)) = line.split_once(": ") else {
-            continue;
-        };
-        // e.g. "Mon 2026-12-28 02:30:00 UTC"
-        let tokens: Vec<&str> = value.split_whitespace().collect();
-        assert!(tokens.len() >= 3, "unexpected systemd-analyze line: {line}");
-        minutes.push(parse_timestamp(tokens[1], tokens[2]));
+        // e.g. "Next elapse: Mon 2026-12-28 02:30:00 UTC" or "Iter. #2: ..."
+        let tokens: Vec<&str> = line.split_whitespace().collect();
+        if let Some(pair) = tokens
+            .windows(2)
+            .find(|pair| is_date(pair[0]) && is_time(pair[1]))
+        {
+            minutes.push(parse_timestamp(pair[0], pair[1]));
+        }
     }
+    assert!(
+        !minutes.is_empty(),
+        "no elapse times found for `{calendar}` in systemd-analyze output:\n{stdout}"
+    );
     minutes
 }
 
+fn is_date(token: &str) -> bool {
+    let bytes = token.as_bytes();
+    bytes.len() == 10
+        && bytes[4] == b'-'
+        && bytes[7] == b'-'
+        && bytes
+            .iter()
+            .enumerate()
+            .all(|(i, b)| i == 4 || i == 7 || b.is_ascii_digit())
+}
+
+fn is_time(token: &str) -> bool {
+    let bytes = token.as_bytes();
+    bytes.len() == 8
+        && bytes[2] == b':'
+        && bytes[5] == b':'
+        && bytes
+            .iter()
+            .enumerate()
+            .all(|(i, b)| i == 2 || i == 5 || b.is_ascii_digit())
+}
+
 fn parse_timestamp(date: &str, time: &str) -> i64 {
-    let date: Vec<i64> = date.split('-').map(|p| p.parse().expect("date part")).collect();
-    let time: Vec<i64> = time.split(':').map(|p| p.parse().expect("time part")).collect();
+    let date: Vec<i64> = date
+        .split('-')
+        .map(|p| p.parse().expect("date part"))
+        .collect();
+    let time: Vec<i64> = time
+        .split(':')
+        .map(|p| p.parse().expect("time part"))
+        .collect();
     assert_eq!(date.len(), 3, "date {date:?}");
     assert_eq!(time.len(), 3, "time {time:?}");
     assert_eq!(time[2], 0, "timers must fire on whole minutes");
