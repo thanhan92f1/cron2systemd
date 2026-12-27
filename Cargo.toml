@@ -1,0 +1,20 @@
+[package]
+name = "cron2systemd"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+license = "MIT OR Apache-2.0"
+description = "Convert crontab entries into systemd .service + .timer unit pairs"
+repository = "https://github.com/thanhan92f1/cron2systemd"
+readme = "README.md"
+keywords = ["cron", "systemd", "timer", "crontab", "oncalendar"]
+categories = ["command-line-utilities", "parser-implementations"]
+exclude = [".github/"]
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
